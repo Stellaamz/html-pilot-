@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>访谈数据清理工具</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            padding: 40px;
+        }
+        
+        .upload-section {
+            background: #f8f9fa;
+            border: 2px dashed #dee2e6;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-section:hover {
+            border-color: #4facfe;
+            background: #f0f8ff;
+        }
+        
+        .upload-section.dragover {
+            border-color: #4facfe;
+            background: #e3f2fd;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .upload-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        
+        .upload-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .file-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f5e8;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .process-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 25px;
+            font-size: 1.2em;
+            cursor: pointer;
+            margin: 20px 0;
+            transition: transform 0.3s ease;
+            display: none;
+        }
+        
+        .process-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .tab-info {
+            background: #f8f9fa;
+            border-left: 4px solid #4facfe;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        
+        .download-section {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            background: #f0f8ff;
+            border-radius: 10px;
+        }
+        
+        .download-btn {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin: 10px;
+            transition: transform 0.3s ease;
+        }
+        
+        .download-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4facfe;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>访谈数据清理工具</h1>
+            <p>支持两种格式：多个tab单个访谈者 或 单个tab多个访谈者</p>
+            <div style="margin-top: 15px; padding: 12px; background: rgba(0,0,0,0.4); border-radius: 8px; border: 2px solid rgba(255,255,255,0.5);">
+                <p style="font-size: 1em; margin: 0; color: #fff;">💡 <strong>下一步：</strong>数据清理后可使用 
+                <a href="https://internal.partyrock.aws.dev/u/stellabo/kInIxmxEm/Interview-Meeting-Minutes-Tool" 
+                   target="_blank" 
+                   style="color: #fff; font-weight: bold; text-decoration: none; background: rgba(0,0,0,0.6); padding: 6px 12px; border-radius: 6px; border: 2px solid #fff; margin: 0 4px;">🔗 访谈内容总结工具</a> 
+                进行深度分析</p>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="upload-section" id="uploadSection">
+                <h3>📁 上传Excel文件</h3>
+                <p>支持 .xlsx 和 .xls 格式</p>
+                <input type="file" id="fileInput" class="file-input" accept=".xlsx,.xls">
+                <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                    选择文件
+                </button>
+                <div class="file-info" id="fileInfo"></div>
+            </div>
+            
+            <button class="process-btn" id="processBtn" onclick="processFile()">
+                🔄 解析数据
+            </button>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>正在处理数据，请稍候...</p>
+            </div>
+            
+            <div class="results" id="results">
+                <h3>📊 解析结果</h3>
+                <div id="tabsList"></div>
+                
+                <div class="download-section">
+                    <h4>下载问题对比表</h4>
+                    <button class="download-btn" onclick="downloadCSV()">
+                        📥 下载CSV格式
+                    </button>
+                    <button class="download-btn" onclick="downloadJSON()">
+                        📥 下载JSON格式
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let processedData = [];
+        let originalFileName = '';
+
+        // 文件上传处理
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                originalFileName = file.name.replace(/\.[^/.]+$/, "");
+                document.getElementById('fileInfo').innerHTML = `
+                    <strong>已选择文件:</strong> ${file.name}<br>
+                    <strong>文件大小:</strong> ${(file.size / 1024 / 1024).toFixed(2)} MB
+                `;
+                document.getElementById('fileInfo').style.display = 'block';
+                document.getElementById('processBtn').style.display = 'inline-block';
+            }
+        });
+
+        // 拖拽上传
+        const uploadSection = document.getElementById('uploadSection');
+        uploadSection.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+
+        uploadSection.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+        });
+
+        uploadSection.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                document.getElementById('fileInput').files = files;
+                document.getElementById('fileInput').dispatchEvent(new Event('change'));
+            }
+        });
+
+        // 处理Excel文件
+        function processFile() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('请先选择文件');
+                return;
+            }
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    
+                    processedData = [];
+                    const tabsList = document.getElementById('tabsList');
+                    tabsList.innerHTML = '';
+
+                    workbook.SheetNames.forEach((sheetName, index) => {
+                        const worksheet = workbook.Sheets[sheetName];
+                        const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+                        
+                        // 清理数据
+                        const cleanedData = cleanSheetData(jsonData, sheetName);
+                        if (cleanedData) {
+                            // 处理多访谈者数据（返回数组）或单访谈者数据（返回对象）
+                            const dataArray = Array.isArray(cleanedData) ? cleanedData : [cleanedData];
+                            
+                            dataArray.forEach(data => {
+                                processedData.push(data);
+                            });
+                            
+                            // 显示tab信息
+                            const tabInfo = document.createElement('div');
+                            tabInfo.className = 'tab-info';
+                            
+                            if (Array.isArray(cleanedData)) {
+                                // 多访谈者格式
+                                const totalQA = cleanedData.reduce((sum, company) => sum + company.qaData.length, 0);
+                                const companyList = cleanedData.map(company => company.companyName).join(', ');
+                                
+                                tabInfo.innerHTML = `
+                                    <strong>Tab ${index + 1}:</strong> ${sheetName}<br>
+                                    <strong>格式:</strong> 多访谈者数据<br>
+                                    <strong>访谈者数量:</strong> ${cleanedData.length}<br>
+                                    <strong>访谈者:</strong> ${companyList}<br>
+                                    <strong>总问答对数:</strong> ${totalQA}
+                                `;
+                            } else {
+                                // 单访谈者格式
+                                const previewQuestions = cleanedData.qaData.slice(0, 3).map(qa => 
+                                    `• ${qa.question.substring(0, 50)}${qa.question.length > 50 ? '...' : ''}`
+                                ).join('<br>');
+                                
+                                tabInfo.innerHTML = `
+                                    <strong>Tab ${index + 1}:</strong> ${sheetName}<br>
+                                    <strong>格式:</strong> 单访谈者数据<br>
+                                    <strong>企业名称:</strong> ${cleanedData.companyName}<br>
+                                    <strong>问答对数:</strong> ${cleanedData.qaData.length}<br>
+                                    <strong>问题预览:</strong><br>${previewQuestions}
+                                `;
+                            }
+                            
+                            tabsList.appendChild(tabInfo);
+                        }
+                    });
+
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('results').style.display = 'block';
+                    
+                } catch (error) {
+                    console.error('处理文件时出错:', error);
+                    alert('文件处理失败，请检查文件格式');
+                    document.getElementById('loading').style.display = 'none';
+                }
+            };
+            
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 清理单个sheet的数据
+        function cleanSheetData(rawData, sheetName) {
+            if (!rawData || rawData.length === 0) return null;
+            
+            // 过滤说明性tab
+            const excludeKeywords = ['问卷', '更新', '说明', '模板', 'template', 'instruction', 'guide'];
+            if (excludeKeywords.some(keyword => sheetName.toLowerCase().includes(keyword.toLowerCase()))) {
+                return null;
+            }
+            
+            // 过滤空行
+            const filteredData = rawData.filter(row => 
+                row && row.some(cell => cell !== null && cell !== undefined && cell !== '')
+            );
+            
+            if (filteredData.length === 0) return null;
+
+            // 检测数据格式：单个访谈者 vs 多个访谈者
+            const isMultiInterviewee = detectMultiIntervieweeFormat(filteredData);
+            
+            if (isMultiInterviewee) {
+                return parseMultiIntervieweeData(filteredData, sheetName);
+            } else {
+                return parseSingleIntervieweeData(filteredData, sheetName);
+            }
+        }
+        
+        // 检测是否为多访谈者格式
+        function detectMultiIntervieweeFormat(data) {
+            if (data.length < 2) return false;
+            
+            // 检查第一行是否包含多个访谈者标识
+            const firstRow = data[0].filter(cell => cell !== null && cell !== undefined && cell !== '');
+            
+            // 如果第一行有多列且包含访谈者相关关键词
+            if (firstRow.length > 2) {
+                const hasInterviewerKeywords = firstRow.some(cell => 
+                    cell.toString().toLowerCase().includes('interviewer') ||
+                    cell.toString().includes('访谈者') ||
+                    cell.toString().includes('企业') ||
+                    cell.toString().includes('公司')
+                );
+                if (hasInterviewerKeywords) return true;
+            }
+            
+            // 检查是否有多列数据（超过3列有内容的行数占比）
+            const multiColumnRows = data.filter(row => {
+                const cleanRow = row.filter(cell => cell !== null && cell !== undefined && cell !== '');
+                return cleanRow.length > 3;
+            });
+            
+            return multiColumnRows.length > data.length * 0.3; // 30%以上的行有多列数据
+        }
+        
+        // 解析单个访谈者数据（原有逻辑）
+        function parseSingleIntervieweeData(filteredData, sheetName) {
+            const qaData = [];
+            
+            filteredData.forEach((row, index) => {
+                const cleanRow = row.filter(cell => cell !== null && cell !== undefined && cell !== '');
+                if (cleanRow.length === 0) return;
+                
+                const firstCell = cleanRow[0].toString().trim();
+                
+                // 判断是否为问题行
+                const isQuestion = firstCell.includes('?') || 
+                                 firstCell.includes('？') || 
+                                 /^\d+[.)、\s]/.test(firstCell) || 
+                                 firstCell.includes('问题') || 
+                                 firstCell.includes('Question') ||
+                                 firstCell.includes('基础信息') ||
+                                 firstCell.includes('公司') ||
+                                 firstCell.includes('业务') ||
+                                 firstCell.includes('产品') ||
+                                 firstCell.includes('市场') ||
+                                 firstCell.includes('挑战') ||
+                                 firstCell.includes('需求') ||
+                                 /^[A-Z][a-z]+:/.test(firstCell) ||
+                                 /^\w+\s*[:：]/.test(firstCell);
+                
+                if (isQuestion || cleanRow.length > 1) {
+                    const question = firstCell;
+                    const answer = cleanRow.slice(1).join(' | ').trim();
+                    
+                    qaData.push({
+                        question: question,
+                        answer: answer,
+                        rowNumber: index + 1
+                    });
+                }
+            });
+
+            return {
+                companyName: sheetName,
+                tabName: sheetName,
+                qaData: qaData,
+                rawContent: filteredData.map((row, index) => ({
+                    rowNumber: index + 1,
+                    data: row.filter(cell => cell !== null && cell !== undefined && cell !== ''),
+                    originalRow: row
+                })).filter(item => item.data.length > 0)
+            };
+        }
+        
+        // 解析多个访谈者数据（新增逻辑）
+        function parseMultiIntervieweeData(filteredData, sheetName) {
+            const companies = [];
+            
+            // 找到表头行（通常是第一行或包含问题的行）
+            let headerRowIndex = 0;
+            let questionColumnIndex = 0;
+            
+            // 寻找问题列和访谈者列
+            for (let i = 0; i < Math.min(3, filteredData.length); i++) {
+                const row = filteredData[i];
+                for (let j = 0; j < row.length; j++) {
+                    const cell = row[j];
+                    if (cell && (cell.toString().includes('问题') || cell.toString().includes('Question') || 
+                               cell.toString().includes('基础信息') || /^\d+[.)、]/.test(cell.toString()))) {
+                        headerRowIndex = i;
+                        questionColumnIndex = j;
+                        break;
+                    }
+                }
+                if (questionColumnIndex > 0 || headerRowIndex > 0) break;
+            }
+            
+            const headerRow = filteredData[headerRowIndex];
+            const companyNames = [];
+            
+            // 提取访谈者/公司名称
+            for (let i = questionColumnIndex + 1; i < headerRow.length; i++) {
+                const cell = headerRow[i];
+                if (cell && cell.toString().trim()) {
+                    companyNames.push(cell.toString().trim());
+                } else {
+                    companyNames.push(`访谈者${i - questionColumnIndex}`);
+                }
+            }
+            
+            // 为每个访谈者创建数据结构
+            companyNames.forEach((companyName, companyIndex) => {
+                const qaData = [];
+                
+                // 从表头行之后开始解析数据
+                for (let rowIndex = headerRowIndex + 1; rowIndex < filteredData.length; rowIndex++) {
+                    const row = filteredData[rowIndex];
+                    const question = row[questionColumnIndex];
+                    const answer = row[questionColumnIndex + 1 + companyIndex];
+                    
+                    if (question && question.toString().trim()) {
+                        qaData.push({
+                            question: question.toString().trim(),
+                            answer: answer ? answer.toString().trim() : '',
+                            rowNumber: rowIndex + 1
+                        });
+                    }
+                }
+                
+                companies.push({
+                    companyName: companyName,
+                    tabName: sheetName,
+                    qaData: qaData,
+                    rawContent: filteredData.map((row, index) => ({
+                        rowNumber: index + 1,
+                        data: row.filter(cell => cell !== null && cell !== undefined && cell !== ''),
+                        originalRow: row
+                    })).filter(item => item.data.length > 0)
+                });
+            });
+            
+            return companies;
+        }
+
+        // 下载JSON格式（问题对比表格式）
+        function downloadJSON() {
+            const allQuestions = [...new Set(processedData.flatMap(company => 
+                company.qaData.map(qa => qa.question)
+            ))];
+            
+            const jsonData = {
+                questions: allQuestions,
+                companies: processedData.map(company => {
+                    const companyData = { name: company.companyName };
+                    allQuestions.forEach(question => {
+                        const qa = company.qaData.find(item => item.question === question);
+                        companyData[question] = qa ? qa.answer : '';
+                    });
+                    return companyData;
+                })
+            };
+            
+            const dataStr = JSON.stringify(jsonData, null, 2);
+            downloadFile(dataStr, `${originalFileName}_问题对比.json`, 'application/json');
+        }
+
+        // 下载CSV格式（问题对比表格式）
+        function downloadCSV() {
+            const allQuestions = [...new Set(processedData.flatMap(company => 
+                company.qaData.map(qa => qa.question)
+            ))];
+            
+            let csvContent = '\uFEFF企业名称,' + allQuestions.map(q => `"${q.replace(/"/g, '""')}"`).join(',') + '\n';
+            
+            processedData.forEach(company => {
+                const row = [`"${company.companyName}"`];
+                allQuestions.forEach(question => {
+                    const qa = company.qaData.find(item => item.question === question);
+                    const answer = qa ? qa.answer.replace(/"/g, '""') : '';
+                    row.push(`"${answer}"`);
+                });
+                csvContent += row.join(',') + '\n';
+            });
+            
+            downloadFile(csvContent, `${originalFileName}_问题对比.csv`, 'text/csv;charset=utf-8');
+        }
+
+
+
+        // 通用下载函数
+        function downloadFile(content, fileName, contentType) {
+            const blob = new Blob([content], { type: contentType });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>
